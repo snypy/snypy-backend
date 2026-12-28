@@ -10,7 +10,6 @@ from rest_framework.decorators import action
 from rest_framework import status, serializers
 
 from core.rest.viewsets import BaseModelViewSet
-from teams.models import Team, get_user_model
 
 from ..models import Snippet, File, Label, Language, SnippetLabel, Extension, SnippetFavorite
 from .filters import FileFilter, SnippetFilter, LabelFilter, SnippetLabelFilter
@@ -26,8 +25,6 @@ from .serializers import (
     ExtensionSerializer,
     SnippetFavoriteSerializer,
 )
-
-User = get_user_model()
 
 
 class SnippetViewSet(BaseModelViewSet):
@@ -197,13 +194,13 @@ class LanguageViewSet(BaseModelViewSet):
             ]
         return super().get_permissions()
 
-    def _get_filter_object(self, model, param):
+    def _get_filter_id(self, param):
         """
-        Resolve the object referenced by a query param, raising a 400 for invalid or unknown ids
+        Return the id of a query param, raising a 400 if it is not a number. Unknown ids match nothing.
         """
         try:
-            return model.objects.get(pk=self.request.query_params[param])
-        except (ValueError, TypeError, model.DoesNotExist):
+            return int(self.request.query_params[param])
+        except ValueError:
             raise ValidationError({param: [f"Invalid {param} id."]})
 
     def get_queryset(self):
@@ -212,13 +209,11 @@ class LanguageViewSet(BaseModelViewSet):
         query = Q(files__snippet__in=viewable_snippets)
 
         if "team" in self.request.query_params:
-            team = self._get_filter_object(Team, "team")
-            query &= Q(files__snippet__team=team)
+            query &= Q(files__snippet__team=self._get_filter_id("team"))
 
         if "user" in self.request.query_params:
-            user = self._get_filter_object(User, "user")
             query &= Q(
-                files__snippet__user=user,
+                files__snippet__user=self._get_filter_id("user"),
                 files__snippet__team=None,
             )
 
