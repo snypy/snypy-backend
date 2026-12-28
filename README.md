@@ -26,7 +26,7 @@ pytest
 
 ### Testing against PostgreSQL, MariaDB or MySQL
 
-CI runs the suite against SQLite (Python 3.8-3.12) and against PostgreSQL 16, MariaDB 11.4 and
+CI runs the suite against SQLite (Python 3.10-3.14) and against PostgreSQL 16, MariaDB 11.4 and
 MySQL 8.4 (Python 3.12). The database drivers are optional extras and are not part of the runtime
 dependencies:
 
