@@ -63,8 +63,12 @@ class TestLanguageSnippetCount:
         assert self._count(client, {"user": self.user2.pk}) == 1
 
     @pytest.mark.parametrize("param", ["team", "user"])
-    @pytest.mark.parametrize("value", ["999999", "invalid"])
-    def test_invalid_filter_value(self, client, param, value):
-        response = client.get(self.url, {param: value})
+    def test_unknown_filter_value(self, client, param):
+        self._create_snippet(self.user1, [self.python])
+        assert self._count(client, {param: 999999}) == 0
+
+    @pytest.mark.parametrize("param", ["team", "user"])
+    def test_invalid_filter_value(self, client, param):
+        response = client.get(self.url, {param: "invalid"})
         assert response.status_code == 400
         assert param in response.json()
