@@ -15,7 +15,13 @@ def snippet_with_relations(initial_users):
         visibility=Snippet.VISIBILITY_PRIVATE,
     )
     language = Language.objects.create(name="Python")
-    File.objects.create(snippet=snippet, language=language, name="sort.py", content="sorted(d, key=d.get)")
+    File.objects.create(
+        snippet=snippet,
+        language=language,
+        name="sort.py",
+        description="Sorts **ascending**",
+        content="sorted(d, key=d.get)",
+    )
     label = Label.objects.create(name="python", user=initial_users["user1"])
     SnippetLabel.objects.create(snippet=snippet, label=label)
     yield snippet
@@ -32,7 +38,14 @@ class TestSnippetExportSerializer:
         assert data["description"] == "One-liner"
         assert data["visibility"] == "PRIVATE"
         assert data["labels"] == ["python"]
-        assert data["files"] == [{"name": "sort.py", "language": "Python", "content": "sorted(d, key=d.get)"}]
+        assert data["files"] == [
+            {
+                "name": "sort.py",
+                "language": "Python",
+                "description": "Sorts **ascending**",
+                "content": "sorted(d, key=d.get)",
+            }
+        ]
         assert "pk" not in data
         assert "user" not in data
         assert "created_date" in data

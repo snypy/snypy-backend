@@ -87,6 +87,7 @@ class TestSnippetImportSave:
     @pytest.fixture(autouse=True)
     def _setup(self, initial_users):
         self.user1 = initial_users["user1"]
+        self.user1.user_permissions.add(Permission.objects.get(codename="add_language"))
 
     def test_creates_snippet_files_labels(self):
         result = save_import(import_document(), self.user1)
@@ -182,6 +183,7 @@ class TestSnippetImportEndpoint:
         self.user1.user_permissions.add(
             Permission.objects.get(codename="add_snippet"),
             Permission.objects.get(codename="add_label"),
+            Permission.objects.get(codename="add_language"),
         )
 
     def test_import_creates_snippets(self, client):
@@ -236,6 +238,33 @@ class TestSnippetImportEndpoint:
         assert response.status_code == 403
         assert Snippet.objects.count() == 0
 
+    def test_unknown_language_requires_add_language_permission(self, client):
+        self.user1.user_permissions.remove(Permission.objects.get(codename="add_language"))
+
+        response = client.post(self.url, import_document(), format="json")
+        assert response.status_code == 400
+        assert response.json() == {"languages": ["Language 'Python' does not exist on this instance."]}
+        assert Snippet.objects.count() == 0
+        assert Language.objects.count() == 0
+
+    def test_known_language_does_not_require_add_language_permission(self, client):
+        self.user1.user_permissions.remove(Permission.objects.get(codename="add_language"))
+        Language.objects.create(name="Python")
+
+        response = client.post(self.url, import_document(), format="json")
+        assert response.status_code == 201
+        assert response.json()["languages_created"] == 0
+
+    def test_file_description_is_optional(self, client):
+        document = import_document()
+        document["snippets"][0]["files"].append(
+            {"name": "b.py", "language": "Python", "content": "", "description": "Help text"}
+        )
+
+        response = client.post(self.url, document, format="json")
+        assert response.status_code == 201
+        assert list(File.objects.order_by("pk").values_list("description", flat=True)) == ["", "Help text"]
+
     def test_shared_label_and_language_counted_once(self, client):
         document = import_document()
         document["snippets"].append(
@@ -276,7 +305,9 @@ class TestExportImportRoundTrip:
 
         snippet = Snippet.objects.create(user=user1, title="Original", description="desc")
         language = Language.objects.create(name="Python")
-        File.objects.create(snippet=snippet, language=language, name="a.py", content="print(1)")
+        File.objects.create(
+            snippet=snippet, language=language, name="a.py", description="Prints a number", content="print(1)"
+        )
         label = Label.objects.create(name="python", user=user1)
         SnippetLabel.objects.create(snippet=snippet, label=label)
 
@@ -292,5 +323,6 @@ class TestExportImportRoundTrip:
         assert list(imported.labels.values_list("name", flat=True)) == ["python"]
         file = imported.files.get()
         assert file.name == "a.py"
+        assert file.description == "Prints a number"
         assert file.content == "print(1)"
         assert file.language == language

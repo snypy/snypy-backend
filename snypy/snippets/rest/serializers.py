@@ -236,6 +236,7 @@ class SnippetExportFileSerializer(BaseSerializer):
         fields = (
             "name",
             "language",
+            "description",
             "content",
         )
 
@@ -260,6 +261,7 @@ class SnippetExportSerializer(BaseSerializer):
 class SnippetImportFileSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
     language = serializers.CharField(max_length=255)
+    description = serializers.CharField(allow_blank=True, default="", trim_whitespace=False)
     content = serializers.CharField(allow_blank=True, default="", trim_whitespace=False)
 
 
@@ -320,10 +322,27 @@ class SnippetImportSerializer(serializers.Serializer):
 
         raise serializers.ValidationError("Please select a valid Team")
 
+    def check_languages(self, user, entries):
+        # Languages are shared by the whole instance, so an import only adds
+        # missing ones for users who may create languages directly.
+        if user.has_perm("snippets.add_language"):
+            return
+
+        names = {file_entry["language"] for entry in entries for file_entry in entry["files"]}
+        known = set(Language.objects.filter(name__in=names).values_list("name", flat=True))
+        unknown = sorted(names - known)
+
+        if unknown:
+            raise serializers.ValidationError(
+                {"languages": [f"Language '{name}' does not exist on this instance." for name in unknown]}
+            )
+
     def save(self, **kwargs):
         user = self.context["request"].user
         team = self.validated_data["team"]
         entries = self.validated_data["snippets"]
+
+        self.check_languages(user, entries)
 
         if team is not None:
             label_scope_filter = {"team": team}
@@ -367,6 +386,7 @@ class SnippetImportSerializer(serializers.Serializer):
                         snippet=snippet,
                         language=language,
                         name=file_entry["name"],
+                        description=file_entry["description"],
                         content=file_entry["content"],
                     )
 
