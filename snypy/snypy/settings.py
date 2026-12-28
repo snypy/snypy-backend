@@ -145,7 +145,9 @@ REST_FRAMEWORK = {
 }
 
 CORS_ORIGIN_WHITELIST = env.list("CORS_ORIGIN_WHITELIST")
-CORS_ALLOW_CREDENTIALS = True
+# The UI sends a token, so other origins need neither cookies nor the admin
+CORS_ALLOW_CREDENTIALS = False
+CORS_URLS_REGEX = r"^/api/"
 
 REST_REGISTRATION = {
     "REGISTER_VERIFICATION_ENABLED": True,
