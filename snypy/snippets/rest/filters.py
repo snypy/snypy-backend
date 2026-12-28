@@ -4,7 +4,13 @@ from snippets.models import File, Snippet, Label, SnippetLabel
 from snippets.models.models import SnippetFavorite
 
 
+def viewable_labels(request):
+    return Label.objects.viewable()
+
+
 class FileFilter(django_filters.FilterSet):
+    snippet = django_filters.NumberFilter()
+
     class Meta:
         model = File
         fields = [
@@ -14,6 +20,10 @@ class FileFilter(django_filters.FilterSet):
 
 
 class SnippetFilter(django_filters.FilterSet):
+    labels = django_filters.ModelMultipleChoiceFilter(queryset=viewable_labels)
+    user = django_filters.NumberFilter()
+    team = django_filters.NumberFilter()
+
     favorite = django_filters.BooleanFilter(
         method="filter_is_favorite",
         label="Is favorite?",
@@ -63,6 +73,8 @@ class SnippetFilter(django_filters.FilterSet):
 
 
 class LabelFilter(django_filters.FilterSet):
+    team = django_filters.NumberFilter()
+
     user = django_filters.NumberFilter(
         method="filter_user",
         label="User",
@@ -83,6 +95,9 @@ class LabelFilter(django_filters.FilterSet):
 
 
 class SnippetLabelFilter(django_filters.FilterSet):
+    snippet = django_filters.NumberFilter()
+    label = django_filters.NumberFilter()
+
     class Meta:
         model = SnippetLabel
         fields = [
