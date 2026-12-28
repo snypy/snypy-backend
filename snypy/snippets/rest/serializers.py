@@ -9,6 +9,18 @@ from teams.models import Team, get_current_user, UserTeam
 from ..models import Snippet, File, Label, Language, SnippetLabel, Extension, SnippetFavorite
 
 
+class ScopedPrimaryKeyRelatedField(PrimaryKeyRelatedField):
+    """Accepts only objects which the given queryset method returns for the current user"""
+
+    def __init__(self, scope=None, **kwargs):
+        self.scope = scope
+        super().__init__(**kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return getattr(queryset, self.scope)() if self.scope and queryset is not None else queryset
+
+
 class SnippetFileSerializer(BaseSerializer):
     pk = IntegerField(read_only=False, required=False)
     language = PrimaryKeyRelatedField(queryset=Language.objects.all())
@@ -30,7 +42,9 @@ class SnippetFileSerializer(BaseSerializer):
 class SnippetSerializer(BaseSerializer):
     user_display = SerializerMethodField()
     user_avatar = SerializerMethodField()
-    labels = PrimaryKeyRelatedField(many=True, read_only=False, queryset=Label.objects.all(), required=False)
+    labels = ScopedPrimaryKeyRelatedField(
+        many=True, read_only=False, queryset=Label.objects.all(), scope="viewable", required=False
+    )
     files = SnippetFileSerializer(File.objects.none(), many=True, required=False)
     favorite = SerializerMethodField()
 
@@ -116,7 +130,7 @@ class SnippetSerializer(BaseSerializer):
 
 
 class FileSerializer(BaseSerializer):
-    snippet = PrimaryKeyRelatedField(queryset=Snippet.objects.all())
+    snippet = ScopedPrimaryKeyRelatedField(queryset=Snippet.objects.all(), scope="editable")
     language = PrimaryKeyRelatedField(queryset=Language.objects.all())
 
     class Meta:
@@ -176,8 +190,8 @@ class LanguageSerializer(BaseSerializer):
 
 
 class SnippetLabelSerializer(BaseSerializer):
-    snippet = PrimaryKeyRelatedField(queryset=Snippet.objects.all())
-    label = PrimaryKeyRelatedField(queryset=Label.objects.all())
+    snippet = ScopedPrimaryKeyRelatedField(queryset=Snippet.objects.all(), scope="editable")
+    label = ScopedPrimaryKeyRelatedField(queryset=Label.objects.all(), scope="viewable")
 
     class Meta:
         model = SnippetLabel
@@ -203,7 +217,7 @@ class ExtensionSerializer(BaseSerializer):
 
 
 class SnippetFavoriteSerializer(BaseSerializer):
-    snippet = PrimaryKeyRelatedField(queryset=Snippet.objects.all())
+    snippet = ScopedPrimaryKeyRelatedField(queryset=Snippet.objects.all(), scope="viewable")
 
     class Meta:
         model = SnippetFavorite
