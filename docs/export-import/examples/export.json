@@ -1,28 +1,28 @@
 {
   "format": "snypy-export",
   "version": 1,
-  "exportedAt": "2026-09-27T16:00:00Z",
-  "source": "https://api.snypy.com",
-  "labels": [
-    { "key": "l1", "name": "django" },
-    { "key": "l2", "name": "rest" },
-    { "key": "l3", "name": "shell" }
-  ],
   "snippets": [
     {
       "title": "Read-only DRF viewset",
       "description": "Minimal viewset with a queryset and serializer.",
       "visibility": "PUBLIC",
-      "labels": ["l1", "l2"],
+      "created_date": "2026-09-27T16:00:00Z",
+      "modified_date": "2026-09-27T16:00:00Z",
+      "labels": [
+        "django",
+        "rest"
+      ],
       "files": [
         {
           "name": "viewsets.py",
           "language": "python",
+          "description": "Lists and retrieves books, **no write access**.",
           "content": "from rest_framework import viewsets\n\n\nclass BookViewSet(viewsets.ReadOnlyModelViewSet):\n    queryset = Book.objects.all()\n    serializer_class = BookSerializer\n"
         },
         {
           "name": "urls.py",
           "language": "python",
+          "description": "",
           "content": "router.register(r\"book\", BookViewSet)\n"
         }
       ]
@@ -31,22 +31,32 @@
       "title": "Find large files",
       "description": "",
       "visibility": "PRIVATE",
-      "labels": ["l3"],
+      "created_date": "2026-09-27T16:00:00Z",
+      "modified_date": "2026-09-27T16:00:00Z",
+      "labels": [
+        "shell"
+      ],
       "files": [
         {
           "name": "large-files.sh",
           "language": "sh",
+          "description": "",
           "content": "find . -type f -size +10M -exec ls -lh {} \\;\n"
         }
       ]
     },
     {
       "title": "Scratch notes",
+      "description": "",
       "visibility": "PRIVATE",
+      "created_date": "2026-09-27T16:00:00Z",
+      "modified_date": "2026-09-27T16:00:00Z",
+      "labels": [],
       "files": [
         {
           "name": "notes.zig",
           "language": "zig",
+          "description": "",
           "content": ""
         }
       ]

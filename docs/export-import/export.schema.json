@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SnyPy export file",
-  "description": "Format version 1 of the SnyPy snippet export/import file. Status: draft, see docs/export-import.md. Rules that JSON Schema cannot express (label keys unique, label references resolvable, size limits) are listed there.",
+  "description": "Format version 1 of the SnyPy snippet export/import file, see docs/export-import.md.",
   "type": "object",
-  "required": ["format", "version", "labels", "snippets"],
+  "required": ["format", "version", "snippets"],
   "properties": {
     "format": {
       "const": "snypy-export",
@@ -13,45 +13,15 @@
       "const": 1,
       "description": "Format version. Importers reject versions they do not support."
     },
-    "exportedAt": {
-      "type": "string",
-      "format": "date-time",
-      "description": "Informational. Ignored on import."
-    },
-    "source": {
-      "type": "string",
-      "description": "Informational base URL of the exporting instance. Ignored on import."
-    },
-    "labels": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/label" }
-    },
     "snippets": {
       "type": "array",
       "items": { "$ref": "#/$defs/snippet" }
     }
   },
   "$defs": {
-    "label": {
-      "type": "object",
-      "required": ["key", "name"],
-      "properties": {
-        "key": {
-          "type": "string",
-          "minLength": 1,
-          "description": "File-local reference, unique within labels[]. Not a database id."
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 255,
-          "description": "Label.name"
-        }
-      }
-    },
     "snippet": {
       "type": "object",
-      "required": ["title", "visibility", "files"],
+      "required": ["title"],
       "properties": {
         "title": {
           "type": "string",
@@ -66,7 +36,18 @@
         },
         "visibility": {
           "enum": ["PUBLIC", "PRIVATE"],
+          "default": "PRIVATE",
           "description": "Snippet.visibility"
+        },
+        "created_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Informational. Ignored on import."
+        },
+        "modified_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Informational. Ignored on import."
         },
         "labels": {
           "type": "array",
@@ -74,18 +55,20 @@
           "items": {
             "type": "string",
             "minLength": 1,
-            "description": "A key from the top-level labels[]."
+            "maxLength": 255,
+            "description": "Label.name"
           }
         },
         "files": {
           "type": "array",
+          "default": [],
           "items": { "$ref": "#/$defs/file" }
         }
       }
     },
     "file": {
       "type": "object",
-      "required": ["name", "language", "content"],
+      "required": ["name", "language"],
       "properties": {
         "name": {
           "type": "string",
@@ -97,10 +80,16 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 255,
-          "description": "Language.name, matched case-insensitively on import."
+          "description": "Language.name, matched exactly on import."
+        },
+        "description": {
+          "type": "string",
+          "default": "",
+          "description": "File.description, Markdown (may be empty)."
         },
         "content": {
           "type": "string",
+          "default": "",
           "description": "File.content (may be empty)."
         }
       }
