@@ -1,0 +1,18 @@
+{
+  "snippets": {
+    "0": {
+      "title": [
+        "This field may not be blank."
+      ]
+    },
+    "2": {
+      "files": {
+        "0": {
+          "language": [
+            "This field is required."
+          ]
+        }
+      }
+    }
+  }
+}
