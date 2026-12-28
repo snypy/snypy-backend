@@ -1,5 +1,4 @@
 from django.contrib.auth import get_user_model
-from django_gravatar.helpers import get_gravatar_url
 from rest_framework.fields import SerializerMethodField
 
 from core.rest.serializers import BaseSerializer
