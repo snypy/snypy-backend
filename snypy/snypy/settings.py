@@ -2,6 +2,8 @@ import os
 import environ
 import sentry_sdk
 
+from django.core.exceptions import ImproperlyConfigured
+
 env = environ.Env(
     # set casting, default value
     DEBUG=(bool, False)
@@ -19,6 +21,9 @@ SECRET_KEY = env("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env("DEBUG")
 RUN_MODE = env("RUN_MODE")
+
+if not DEBUG and SECRET_KEY in ("secret", "changeme!", "SECRET_KEY"):
+    raise ImproperlyConfigured("SECRET_KEY is still set to an example value. Generate a random one.")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
