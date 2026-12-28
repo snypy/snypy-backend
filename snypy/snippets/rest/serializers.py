@@ -302,7 +302,7 @@ class SnippetImportSerializer(serializers.Serializer):
     team = serializers.PrimaryKeyRelatedField(
         queryset=Team.objects.all(), required=False, allow_null=True, default=None
     )
-    snippets = SnippetImportEntrySerializer(many=True)
+    snippets = SnippetImportEntrySerializer(many=True, max_length=1000)
 
     def validate_team(self, team):
         # get_current_user() resolves the user from django-userforeignkey's
