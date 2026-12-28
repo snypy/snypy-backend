@@ -19,13 +19,15 @@ from django.urls import include, path, re_path
 from django.conf.urls.static import static
 from django.contrib import admin
 
-from rest_registration.api.views import register, verify_registration
+from drf_multitokenauth.views import logout_and_delete_auth_token
+from rest_registration.api.views import verify_registration
 
 # Invoked to load REST URLs
 from core.utils.rest_router import router
 from snippets import urls as snippets_urls
 from teams import urls as teams_urls
 from users import urls as users_urls
+from users.rest.auth_views import ThrottledLoginView, ThrottledRegisterView
 from content_pages import urls as content_page_urls
 
 
@@ -57,11 +59,17 @@ urlpatterns = [
                             path(
                                 "token/",
                                 include(
-                                    ("drf_multitokenauth.urls", "drf_multitokenauth"),
+                                    (
+                                        [
+                                            re_path("^login", ThrottledLoginView.as_view(), name="auth-login"),
+                                            re_path("^logout", logout_and_delete_auth_token, name="auth-logout"),
+                                        ],
+                                        "drf_multitokenauth",
+                                    ),
                                     namespace="multi_token_auth",
                                 ),
                             ),
-                            re_path("^register/$", register, name="register"),
+                            re_path("^register/$", ThrottledRegisterView.as_view(), name="register"),
                             re_path("^verify-registration/$", verify_registration, name="verify-registration"),
                         ]
                     ),
