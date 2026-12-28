@@ -148,6 +148,17 @@ CORS_ORIGIN_WHITELIST = env.list("CORS_ORIGIN_WHITELIST")
 CORS_ALLOW_CREDENTIALS = True
 
 REST_REGISTRATION = {
+    "REGISTER_SERIALIZER_CLASS": "users.rest.registration.RegisterUserSerializer",
+    "USER_HIDDEN_FIELDS": (
+        "last_login",
+        "is_active",
+        "is_staff",
+        "is_superuser",
+        "user_permissions",
+        "groups",
+        "date_joined",
+        "verified_date",
+    ),
     "REGISTER_VERIFICATION_ENABLED": True,
     "RESET_PASSWORD_VERIFICATION_ENABLED": False,
     "REGISTER_EMAIL_VERIFICATION_ENABLED": False,
