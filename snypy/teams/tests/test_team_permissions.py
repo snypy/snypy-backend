@@ -90,7 +90,7 @@ class TestTeamListAPICreate:
 def team_detail_setup(initial_users):
     user1 = initial_users["user1"]
     team = Team.objects.create(name="Team Python")
-    user1_team = UserTeam.objects.create(user=user1, team=team)
+    user1_team = UserTeam.objects.create(user=user1, team=team, role=UserTeam.ROLE_EDITOR)
 
     url = reverse("team-detail", kwargs={"pk": team.pk})
     team_count = Team.objects.count()
