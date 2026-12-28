@@ -1,3 +1,5 @@
+from django.db import transaction
+
 from rest_framework import serializers
 from rest_framework.relations import PrimaryKeyRelatedField
 from rest_framework.fields import SerializerMethodField, IntegerField
@@ -224,3 +226,172 @@ class SnippetFavoriteActionSerializer(BaseSerializer):
             "pk",
             "url",
         )
+
+
+class SnippetExportFileSerializer(BaseSerializer):
+    language = serializers.SlugRelatedField(slug_field="name", read_only=True)
+
+    class Meta:
+        model = File
+        fields = (
+            "name",
+            "language",
+            "description",
+            "content",
+        )
+
+
+class SnippetExportSerializer(BaseSerializer):
+    labels = serializers.SlugRelatedField(slug_field="name", many=True, read_only=True)
+    files = SnippetExportFileSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Snippet
+        fields = (
+            "title",
+            "description",
+            "visibility",
+            "created_date",
+            "modified_date",
+            "labels",
+            "files",
+        )
+
+
+class SnippetImportFileSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    language = serializers.CharField(max_length=255)
+    description = serializers.CharField(allow_blank=True, default="", trim_whitespace=False)
+    content = serializers.CharField(allow_blank=True, default="", trim_whitespace=False)
+
+
+class IndexedErrorListSerializer(serializers.ListSerializer):
+    """Reports child validation errors keyed by index, omitting valid entries.
+
+    DRF's default ListSerializer reports errors as a positional list padded
+    with empty dicts for valid entries (e.g. [{}, {"title": [...]}]), which
+    makes it awkward to tell which indices actually failed. This translates
+    that into only the failing indices, e.g. {1: {"title": [...]}}, while
+    still delegating to DRF's own validation (allow_empty, min_length,
+    max_length, run_child_validation, etc.).
+    """
+
+    def to_internal_value(self, data):
+        try:
+            return super().to_internal_value(data)
+        except serializers.ValidationError as exc:
+            if isinstance(exc.detail, list):
+                raise serializers.ValidationError({index: detail for index, detail in enumerate(exc.detail) if detail})
+            raise
+
+
+class SnippetImportEntrySerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=255)
+    description = serializers.CharField(allow_blank=True, default="", trim_whitespace=False)
+    visibility = serializers.ChoiceField(choices=Snippet.VISIBILITIES, default=Snippet.VISIBILITY_PRIVATE)
+    labels = serializers.ListField(child=serializers.CharField(max_length=255), default=list)
+    files = SnippetImportFileSerializer(many=True, default=list)
+
+    class Meta:
+        list_serializer_class = IndexedErrorListSerializer
+
+
+class SnippetImportSerializer(serializers.Serializer):
+    format = serializers.ChoiceField(choices=["snypy-export"])
+    version = serializers.IntegerField(min_value=1, max_value=1)
+    team = serializers.PrimaryKeyRelatedField(
+        queryset=Team.objects.all(), required=False, allow_null=True, default=None
+    )
+    snippets = SnippetImportEntrySerializer(many=True)
+
+    def validate_team(self, team):
+        # get_current_user() resolves the user from django-userforeignkey's
+        # thread-local, populated by request middleware -- not from
+        # serializer context. Serializer-level tests without a real request
+        # cannot exercise this validation.
+        if team is None:
+            return None
+
+        if Team.objects.viewable().filter(pk=team.pk).exists():
+            if UserTeam.objects.filter(
+                team=team,
+                user=get_current_user(),
+                role__in=[UserTeam.ROLE_CONTRIBUTOR, UserTeam.ROLE_EDITOR],
+            ).exists():
+                return team
+
+        raise serializers.ValidationError("Please select a valid Team")
+
+    def check_languages(self, user, entries):
+        # Languages are shared by the whole instance, so an import only adds
+        # missing ones for users who may create languages directly.
+        if user.has_perm("snippets.add_language"):
+            return
+
+        names = {file_entry["language"] for entry in entries for file_entry in entry["files"]}
+        known = set(Language.objects.filter(name__in=names).values_list("name", flat=True))
+        unknown = sorted(names - known)
+
+        if unknown:
+            raise serializers.ValidationError(
+                {"languages": [f"Language '{name}' does not exist on this instance." for name in unknown]}
+            )
+
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        team = self.validated_data["team"]
+        entries = self.validated_data["snippets"]
+
+        self.check_languages(user, entries)
+
+        if team is not None:
+            label_scope_filter = {"team": team}
+        else:
+            label_scope_filter = {"user": user, "team": None}
+
+        labels_created = 0
+        languages_created = 0
+        label_cache = {}
+        language_cache = {}
+
+        with transaction.atomic():
+            for entry in entries:
+                snippet = Snippet.objects.create(
+                    user=user,
+                    team=team,
+                    title=entry["title"],
+                    description=entry["description"],
+                    visibility=entry["visibility"],
+                )
+
+                for label_name in dict.fromkeys(entry["labels"]):
+                    label = label_cache.get(label_name)
+                    if label is None:
+                        label = Label.objects.filter(name=label_name, **label_scope_filter).first()
+                        if label is None:
+                            label = Label.objects.create(name=label_name, user=user, team=team)
+                            labels_created += 1
+                        label_cache[label_name] = label
+                    SnippetLabel.objects.create(snippet=snippet, label=label)
+
+                for file_entry in entry["files"]:
+                    language = language_cache.get(file_entry["language"])
+                    if language is None:
+                        language = Language.objects.filter(name=file_entry["language"]).first()
+                        if language is None:
+                            language = Language.objects.create(name=file_entry["language"])
+                            languages_created += 1
+                        language_cache[file_entry["language"]] = language
+                    File.objects.create(
+                        snippet=snippet,
+                        language=language,
+                        name=file_entry["name"],
+                        description=file_entry["description"],
+                        content=file_entry["content"],
+                    )
+
+        return {
+            "snippets_created": len(entries),
+            "labels_created": labels_created,
+            "languages_created": languages_created,
+        }
