@@ -23,7 +23,12 @@ class VerifyRegistrationOnceView(VerifyRegistrationView):
 
     def post(self, request):
         user_id = str(request.data.get("user_id", "")) if hasattr(request.data, "get") else ""
-        user = User.objects.filter(pk=user_id) if user_id.isdecimal() else User.objects.none()
+
+        # Only the plain number is accepted, so that no other spelling of an id skips the check below
+        if not (user_id.isascii() and user_id.isdecimal()):
+            raise SignatureInvalid()
+
+        user = User.objects.filter(pk=user_id)
 
         if user.filter(verified_date__isnull=False).exists():
             raise SignatureInvalid()
