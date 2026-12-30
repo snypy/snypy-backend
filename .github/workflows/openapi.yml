@@ -7,9 +7,9 @@ jobs:
   openapi:
     runs-on: ubuntu-latest
     env:
-      DEBUG: True
+      DEBUG: False
       RUN_MODE: production
-      SECRET_KEY: changeme!
+      SECRET_KEY: openapi-schema-generation-only
       ALLOWED_HOSTS: localhost,127.0.0.1
       DATABASE_URL: sqlite:////tmp/db.sqlite3
       CORS_ORIGIN_WHITELIST: "http://localhost,http://127.0.0.1"
