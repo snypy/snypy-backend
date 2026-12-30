@@ -58,3 +58,10 @@ class UserTeamSerializer(BaseSerializer):
                 raise serializers.ValidationError("User cannot be changed")
 
         return user
+
+    def validate_role(self, role):
+        if self.instance and self.instance.role == UserTeam.ROLE_EDITOR and role != UserTeam.ROLE_EDITOR:
+            if not self.instance.team.has_other_editor(self.instance):
+                raise serializers.ValidationError("A team needs at least one editor")
+
+        return role

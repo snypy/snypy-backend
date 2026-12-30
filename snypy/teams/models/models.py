@@ -35,6 +35,12 @@ class Team(BaseModel, DateModelMixin):
     def __str__(self):
         return self.name
 
+    def has_other_editor(self, user_team):
+        """
+        Tell if the team keeps an editor when the given membership is removed or changed
+        """
+        return self.user_teams.filter(role=UserTeam.ROLE_EDITOR).exclude(pk=user_team.pk).exists()
+
     def save(self, *args, **kwargs):
         if self.pk is None:
             super().save(*args, **kwargs)

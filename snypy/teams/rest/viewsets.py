@@ -1,5 +1,7 @@
 from django.db.models import Count, Case, When, F, CharField
 
+from rest_framework.exceptions import ValidationError
+
 from core.rest.viewsets import BaseModelViewSet
 
 from ..models import Team, UserTeam
@@ -30,3 +32,9 @@ class UserTeamViewSet(BaseModelViewSet):
                 )
             )
         )
+
+    def perform_destroy(self, instance):
+        if instance.role == UserTeam.ROLE_EDITOR and not instance.team.has_other_editor(instance):
+            raise ValidationError({"role": ["A team needs at least one editor"]})
+
+        super().perform_destroy(instance)
