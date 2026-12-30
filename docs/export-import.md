@@ -124,5 +124,5 @@ by the index of the failing snippet.
 | Snippet without files | Allowed |
 | Team snippets on export | Exported without their team; the import target is chosen per request |
 
-An import can contain up to 1000 snippets. Split larger files. A reverse proxy in front of the API may limit the size
+An import can contain up to 1000 snippets and 10000 files, with up to 500 files and 100 labels per snippet. Split larger files. A reverse proxy in front of the API may limit the size
 of the request body.
