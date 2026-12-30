@@ -296,12 +296,20 @@ class SnippetImportEntrySerializer(serializers.Serializer):
         list_serializer_class = IndexedErrorListSerializer
 
 
+class ViewableTeamField(serializers.PrimaryKeyRelatedField):
+    """
+    Looks a team up among the teams of the current user, so that an unknown
+    team and a team of other users give the same answer
+    """
+
+    def get_queryset(self):
+        return Team.objects.viewable()
+
+
 class SnippetImportSerializer(serializers.Serializer):
     format = serializers.ChoiceField(choices=["snypy-export"])
     version = serializers.IntegerField(min_value=1, max_value=1)
-    team = serializers.PrimaryKeyRelatedField(
-        queryset=Team.objects.all(), required=False, allow_null=True, default=None
-    )
+    team = ViewableTeamField(required=False, allow_null=True, default=None)
     snippets = SnippetImportEntrySerializer(many=True)
 
     def validate_team(self, team):
