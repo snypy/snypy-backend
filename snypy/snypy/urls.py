@@ -23,6 +23,7 @@ from rest_registration.api.views import register, verify_registration
 
 # Invoked to load REST URLs
 from core.utils.rest_router import router
+from core.rest.auth import LogoutView
 from snippets import urls as snippets_urls
 from teams import urls as teams_urls
 from users import urls as users_urls
@@ -54,6 +55,7 @@ urlpatterns = [
                     "auth/",
                     include(
                         [
+                            re_path(r"^token/logout", LogoutView.as_view(), name="auth-logout"),
                             path(
                                 "token/",
                                 include(
