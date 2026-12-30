@@ -32,3 +32,23 @@ class TestThrottling:
         # A forged header does not help, other accounts are not affected
         assert status("A@test.com", "10.0.0.2") == 429
         assert status("b@test.com") != 429
+
+    def test_limit_per_client_across_accounts(self, client, settings):
+        settings.AUTH_CLIENT_THROTTLE_RATE = "3/min"
+        url = reverse("multi_token_auth:auth-login")
+
+        statuses = [client.post(url, {"username": f"user{n}", "password": "wrong"}).status_code for n in range(1, 5)]
+        assert [status == 429 for status in statuses] == [False, False, False, True]
+
+    def test_reset_mails_per_address(self, client, settings):
+        settings.AUTH_THROTTLE_RATE = "100/min"
+        settings.RESET_MAIL_THROTTLE_RATE = "2/hour"
+        url = reverse("password_reset:reset-password-request")
+
+        def status(email, address):
+            return client.post(url, {"email": email}, REMOTE_ADDR=address).status_code
+
+        assert status("user1@test.com", "10.0.0.1") == 200
+        assert status("user1@test.com", "10.0.0.2") == 200
+        assert status("USER1@test.com", "10.0.0.3") == 429
+        assert status("user2@test.com", "10.0.0.3") == 200
