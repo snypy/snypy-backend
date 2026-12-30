@@ -54,3 +54,29 @@ class TestUserApi:
         assert detail.status_code == 403
         client.post(url, {"action": "revoke", "_selected_action": [token.pk]})
         assert not MultiToken.objects.filter(pk=token.pk).exists()
+
+    def test_admin_deletes_user_with_token(self, client, initial_users):
+        token = initial_users["token2"]
+        client.credentials()
+        client.force_login(self.root)
+        url = reverse("admin:users_user_delete", args=[self.user2.pk])
+
+        page = client.get(url)
+        assert page.status_code == 200
+        assert token.key not in page.content.decode()
+
+        assert client.post(url, {"post": "yes"}).status_code == 302
+        assert not User.objects.filter(pk=self.user2.pk).exists()
+        assert not MultiToken.objects.filter(pk=token.pk).exists()
+
+    def test_token_pages_stay_closed(self, client, initial_users):
+        token = initial_users["token1"]
+        client.credentials()
+        client.force_login(self.root)
+
+        delete = client.get(reverse("admin:drf_multitokenauth_multitoken_delete", args=[token.pk]))
+        assert delete.status_code == 403
+        url = reverse("admin:drf_multitokenauth_multitoken_changelist")
+        response = client.post(url, {"action": "delete_selected", "_selected_action": [token.pk]}, follow=True)
+        assert token.key not in response.content.decode()
+        assert MultiToken.objects.filter(pk=token.pk).exists()
