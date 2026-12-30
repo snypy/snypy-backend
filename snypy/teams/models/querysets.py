@@ -6,6 +6,10 @@ from core.models.querysets import BaseQuerySet
 class TeamQuerySet(BaseQuerySet):
     def viewable(self):
         user = get_current_user()
+
+        if user.is_anonymous:
+            return self.none()
+
         return self.filter(user_teams__user=user).distinct()
 
 
