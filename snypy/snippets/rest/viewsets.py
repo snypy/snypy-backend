@@ -10,7 +10,7 @@ from rest_framework.decorators import action
 from rest_framework import status, serializers
 
 from core.rest.viewsets import BaseModelViewSet
-from teams.models import Team, get_user_model
+from teams.models import Team, UserTeam, get_user_model
 
 from ..models import Snippet, File, Label, Language, SnippetLabel, Extension, SnippetFavorite
 from .filters import FileFilter, SnippetFilter, LabelFilter, SnippetLabelFilter
@@ -101,7 +101,14 @@ class SnippetViewSet(BaseModelViewSet):
         """
         Export all snippets matching the current filter as a portable JSON document
         """
-        queryset = self.filter_queryset(self.get_queryset()).prefetch_related("files__language").order_by("pk")
+        # Public snippets of other users are visible in lists, but are not part of the user's own data
+        member_teams = UserTeam.objects.filter(user=request.user).values_list("team", flat=True)
+        queryset = (
+            self.filter_queryset(self.get_queryset())
+            .filter(Q(user=request.user, team__isnull=True) | Q(team__in=member_teams))
+            .prefetch_related("files__language")
+            .order_by("pk")
+        )
         serializer = self.get_serializer(queryset, many=True)
         response = Response(
             {

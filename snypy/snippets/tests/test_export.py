@@ -81,6 +81,14 @@ class TestSnippetExportEndpoint:
         assert response.status_code == 200
         assert response.json()["snippets"] == []
 
+    def test_export_excludes_foreign_public_snippets(self, client):
+        Snippet.objects.create(user=self.user1, title="Mine")
+        Snippet.objects.create(user=self.user2, title="Public of user 2", visibility=Snippet.VISIBILITY_PUBLIC)
+
+        response = client.get(self.url)
+        assert response.status_code == 200
+        assert [s["title"] for s in response.json()["snippets"]] == ["Mine"]
+
     def test_export_respects_filter(self, client, snippet_with_relations):
         Snippet.objects.create(user=self.user1, title="Unlabeled", visibility=Snippet.VISIBILITY_PRIVATE)
         label_pk = snippet_with_relations.labels.first().pk
