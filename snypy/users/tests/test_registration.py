@@ -26,6 +26,12 @@ class TestRegistration:
         assert response.status_code == 400
         assert "email" in response.json()
 
+    @pytest.mark.parametrize("username", ["User1", "USER1", "us\u0435r1", "\u0430lice"])
+    def test_lookalike_username_is_refused(self, client, username):
+        response = client.post(reverse("register"), {**self.data, "username": username})
+        assert response.status_code == 400
+        assert "username" in response.json()
+
     def test_link_works_once(self, client):
         assert client.post(reverse("register"), self.data).status_code == 201
         user = User.objects.get(username="new")
