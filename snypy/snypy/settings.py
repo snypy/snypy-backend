@@ -63,6 +63,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_userforeignkey.middleware.UserForeignKeyMiddleware",
+    "core.middleware.ApiNoStoreMiddleware",
 ]
 
 ROOT_URLCONF = "snypy.urls"
