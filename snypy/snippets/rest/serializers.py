@@ -31,7 +31,7 @@ class SnippetSerializer(BaseSerializer):
     user_display = SerializerMethodField()
     user_avatar = SerializerMethodField()
     labels = PrimaryKeyRelatedField(many=True, read_only=False, queryset=Label.objects.all(), required=False)
-    files = SnippetFileSerializer(File.objects.none(), many=True, required=False)
+    files = SnippetFileSerializer(File.objects.none(), many=True, required=False, max_length=500)
     favorite = SerializerMethodField()
 
     class Meta:
@@ -289,8 +289,8 @@ class SnippetImportEntrySerializer(serializers.Serializer):
     title = serializers.CharField(max_length=255)
     description = serializers.CharField(allow_blank=True, default="", trim_whitespace=False)
     visibility = serializers.ChoiceField(choices=Snippet.VISIBILITIES, default=Snippet.VISIBILITY_PRIVATE)
-    labels = serializers.ListField(child=serializers.CharField(max_length=255), default=list)
-    files = SnippetImportFileSerializer(many=True, default=list)
+    labels = serializers.ListField(child=serializers.CharField(max_length=255), default=list, max_length=100)
+    files = SnippetImportFileSerializer(many=True, default=list, max_length=500)
 
     class Meta:
         list_serializer_class = IndexedErrorListSerializer
@@ -302,7 +302,14 @@ class SnippetImportSerializer(serializers.Serializer):
     team = serializers.PrimaryKeyRelatedField(
         queryset=Team.objects.all(), required=False, allow_null=True, default=None
     )
-    snippets = SnippetImportEntrySerializer(many=True)
+    snippets = SnippetImportEntrySerializer(many=True, max_length=1000)
+
+    MAX_FILES = 10000
+
+    def validate_snippets(self, snippets):
+        if sum(len(entry["files"]) for entry in snippets) > self.MAX_FILES:
+            raise serializers.ValidationError(f"Ensure the import has no more than {self.MAX_FILES} files.")
+        return snippets
 
     def validate_team(self, team):
         # get_current_user() resolves the user from django-userforeignkey's
