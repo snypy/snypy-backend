@@ -23,6 +23,7 @@ from rest_registration.api.views import register, verify_registration
 
 # Invoked to load REST URLs
 from core.utils.rest_router import router
+from core.utils.admin_login import limit_admin_login
 from snippets import urls as snippets_urls
 from teams import urls as teams_urls
 from users import urls as users_urls
@@ -30,6 +31,8 @@ from content_pages import urls as content_page_urls
 
 
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+
+admin.site.login = limit_admin_login(admin.site.login)
 
 urlpatterns = [
     re_path(r"^admin/", admin.site.urls),
