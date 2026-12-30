@@ -221,6 +221,20 @@ class TestSnippetImportEndpoint:
         assert response.status_code == 400
         assert Snippet.objects.count() == 0
 
+    def test_foreign_team_answers_like_missing_team(self, client):
+        team = Team.objects.create(name="Team of others")
+        UserTeam.objects.filter(team=team).delete()
+
+        foreign = client.post(self.url, import_document(team=team.pk), format="json")
+        missing = client.post(self.url, import_document(team=team.pk + 1000), format="json")
+
+        assert foreign.status_code == 400
+        assert missing.status_code == 400
+        assert [str(e).replace(str(team.pk + 1000), str(team.pk)) for e in missing.json()["team"]] == foreign.json()[
+            "team"
+        ]
+        assert Snippet.objects.count() == 0
+
     def test_requires_add_snippet_permission(self, client, auth_user2, initial_users):
         initial_users["user2"].user_permissions.add(
             Permission.objects.get(codename="add_label"),
