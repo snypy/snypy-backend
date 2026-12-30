@@ -339,3 +339,40 @@ class TestSnippetFavoriteToggleAPIVBase:
         response = client.post(self.snippet4_favorite_url)
         assert response.status_code == 201
         assert SnippetFavorite.objects.count() == self.snippet_favorite_count + 1
+
+
+@pytest.mark.django_db
+class TestSnippetFavoriteFlag:
+    @pytest.fixture(autouse=True)
+    def _setup(self, initial_users):
+        self.user1 = initial_users["user1"]
+        self.user2 = initial_users["user2"]
+        self.user1.user_permissions.add(Permission.objects.get(codename="view_snippet"))
+        self.snippet = Snippet.objects.create(
+            user=self.user2, title="Public snippet", visibility=Snippet.VISIBILITY_PUBLIC
+        )
+        self.url = reverse("snippet-detail", kwargs={"pk": self.snippet.pk})
+
+    def test_favorite_of_other_user_is_not_shown(self, client):
+        SnippetFavorite.objects.create(user=self.user2, snippet=self.snippet)
+
+        response = client.get(self.url)
+        assert response.status_code == 200
+        assert response.data["favorite"] is False
+
+        response = client.get(reverse("snippet-list"))
+        assert [entry["favorite"] for entry in response.data if entry["pk"] == self.snippet.pk] == [False]
+
+    def test_own_favorite_is_shown(self, client):
+        SnippetFavorite.objects.create(user=self.user1, snippet=self.snippet)
+
+        response = client.get(self.url)
+        assert response.data["favorite"] is True
+
+    def test_favorite_is_not_shown_without_login(self, client):
+        SnippetFavorite.objects.create(user=self.user2, snippet=self.snippet)
+        client.credentials()
+
+        response = client.get(self.url)
+        assert response.status_code == 200
+        assert response.data["favorite"] is False

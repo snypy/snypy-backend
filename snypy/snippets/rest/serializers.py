@@ -56,7 +56,14 @@ class SnippetSerializer(BaseSerializer):
         )
 
     def get_favorite(self, obj):
-        return obj.snippet_favorites.exists() > 0
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+
+        if user is None or not user.is_authenticated:
+            return False
+
+        # Uses the prefetched favorites when the view provides them
+        return any(favorite.user_id == user.pk for favorite in obj.snippet_favorites.all())
 
     def get_user_display(self, obj):
         if obj.user:
