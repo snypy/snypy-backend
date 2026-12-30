@@ -14,13 +14,14 @@ class SnippetQuerySet(BaseQuerySet):
         if user.is_anonymous:
             return self.filter(visibility=Snippet.VISIBILITY_PUBLIC)
 
+        member_teams = UserTeam.objects.filter(user=user).values_list("team", flat=True)
+
         return self.filter(
             Q(
                 visibility=Snippet.VISIBILITY_PUBLIC,
             )
-            | Q(
-                user=user,
-            )
+            | Q(user=user, team__isnull=True)
+            | Q(user=user, team__in=member_teams)
             | Q(
                 team__in=UserTeam.objects.filter(
                     user=user,
@@ -42,8 +43,11 @@ class SnippetQuerySet(BaseQuerySet):
         if user.is_anonymous:
             return self.none()
 
+        member_teams = UserTeam.objects.filter(user=user).values_list("team", flat=True)
+
         return self.filter(
-            Q(user=user)
+            Q(user=user, team__isnull=True)
+            | Q(user=user, team__in=member_teams)
             | Q(
                 team__in=UserTeam.objects.filter(
                     user=user,
