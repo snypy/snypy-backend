@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.validators import ASCIIUsernameValidator
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
@@ -12,6 +13,14 @@ User = get_user_model()
 # Keep the name, it is part of the generated REST client
 @extend_schema_serializer(component_name="DefaultRegisterUser")
 class RegisterUserSerializer(DefaultRegisterUserSerializer):
+    def validate_username(self, value):
+        # Names that differ only in case or use look-alike letters are hard to tell apart
+        ASCIIUsernameValidator()(value)
+
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("A user with that username already exists.")
+        return value
+
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("A user with that email already exists.")
