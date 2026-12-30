@@ -59,6 +59,8 @@ class TestTeamSnippetListAPIView:
         self.team1_snippet = team_snippet_setup["team1_snippet"]
 
     def test_team_snippet_owner(self, client):
+        UserTeam.objects.create(team=self.team1, user=self.user1, role=UserTeam.ROLE_SUBSCRIBER)
+
         response = client.get(self.url)
         assert response.status_code == 200
         assert len(response.json()) == 2
@@ -228,8 +230,14 @@ class TestTeamSnippetDetailAPIView:
         self.url = reverse("snippet-detail", kwargs={"pk": self.team1_snippet.pk})
 
     def test_team_snippet_owner(self, client):
+        UserTeam.objects.create(team=self.team1, user=self.user1, role=UserTeam.ROLE_SUBSCRIBER)
+
         response = client.get(self.url)
         assert response.status_code == 200
+
+    def test_team_snippet_owner_not_in_team(self, client):
+        response = client.get(self.url)
+        assert response.status_code == 404
 
     def test_team_snippet_other_user_unassigned(self, client, auth_user2):
         response = client.get(self.url)
@@ -287,8 +295,14 @@ class TestTeamSnippetDetailAPIEdit:
         assert response.data["favorite"] is False
 
     def test_team_snippet_owner(self, client):
+        UserTeam.objects.create(team=self.team1, user=self.user1, role=UserTeam.ROLE_SUBSCRIBER)
+
         response = client.patch(self.url, self.patch_data)
         self.assert_patch_response(response)
+
+    def test_team_snippet_owner_not_in_team(self, client):
+        response = client.patch(self.url, self.patch_data)
+        assert response.status_code == 404
 
     def test_team_snippet_other_user_unassigned(self, client, auth_user2):
         response = client.patch(self.url, self.patch_data)
@@ -333,8 +347,14 @@ class TestTeamSnippetDetailAPIDelete:
         self.url = reverse("snippet-detail", kwargs={"pk": self.team1_snippet.pk})
 
     def test_team_snippet_owner(self, client):
+        UserTeam.objects.create(team=self.team1, user=self.user1, role=UserTeam.ROLE_SUBSCRIBER)
+
         response = client.delete(self.url)
         assert response.status_code == 204
+
+    def test_team_snippet_owner_not_in_team(self, client):
+        response = client.delete(self.url)
+        assert response.status_code == 404
 
     def test_team_snippet_other_user_unassigned(self, client, auth_user2):
         response = client.delete(self.url)
