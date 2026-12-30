@@ -144,6 +144,21 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+# Number of trusted proxies that add the client address to X-Forwarded-For. The header is ignored with 0.
+REST_FRAMEWORK["NUM_PROXIES"] = env.int("NUM_PROXIES", default=0)
+
+# Requests per client address and account to the login, registration and password reset endpoints
+AUTH_THROTTLE_RATE = env("AUTH_THROTTLE_RATE", default="10/min")
+# Requests per client address to each of these endpoints, across all accounts
+AUTH_CLIENT_THROTTLE_RATE = env("AUTH_CLIENT_THROTTLE_RATE", default="60/min")
+# Password reset mails per address
+RESET_MAIL_THROTTLE_RATE = env("RESET_MAIL_THROTTLE_RATE", default="5/hour")
+DJANGO_REST_PASSWORDRESET_THROTTLE_CLASSES = [
+    "users.rest.throttling.AuthRateThrottle",
+    "users.rest.throttling.AuthClientRateThrottle",
+    "users.rest.throttling.ResetMailRateThrottle",
+]
+
 CORS_ORIGIN_WHITELIST = env.list("CORS_ORIGIN_WHITELIST")
 CORS_ALLOW_CREDENTIALS = True
 
