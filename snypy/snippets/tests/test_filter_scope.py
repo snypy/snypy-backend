@@ -41,3 +41,16 @@ class TestFilterScope:
             foreign, missing = client.get(url, {param: pk}), client.get(url, {param: 99999})
             assert foreign.status_code == missing.status_code
             assert foreign.status_code == 400 or foreign.json() == missing.json() == []
+
+    def test_public_snippets_work_without_login(self, client):
+        public = Snippet.objects.create(user=self.user1, title="Public title", visibility=Snippet.VISIBILITY_PUBLIC)
+        client.credentials()
+
+        assert client.get(reverse("snippet-detail", kwargs={"pk": public.pk})).status_code == 200
+        assert client.get(reverse("snippet-detail", kwargs={"pk": self.snippet.pk})).status_code == 404
+        assert client.get(reverse("file-list")).status_code == 200
+        assert client.get(reverse("language-list")).status_code == 200
+
+        response = client.get(reverse("file-list"), {"snippet": public.pk}, HTTP_ACCEPT="text/html,*/*;q=0.8")
+        assert response.status_code == 200
+        assert b"Foreign" not in response.content

@@ -74,6 +74,9 @@ class LabelQuerySet(BaseQuerySet):
 
         user = get_current_user()
 
+        if user.is_anonymous:
+            return self.none()
+
         return self.filter(
             Q(
                 user=user,
