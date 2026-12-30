@@ -19,13 +19,14 @@ from django.urls import include, path, re_path
 from django.conf.urls.static import static
 from django.contrib import admin
 
-from rest_registration.api.views import register, verify_registration
+from rest_registration.api.views import register
 
 # Invoked to load REST URLs
 from core.utils.rest_router import router
 from snippets import urls as snippets_urls
 from teams import urls as teams_urls
 from users import urls as users_urls
+from users.rest.registration import VerifyRegistrationOnceView
 from content_pages import urls as content_page_urls
 
 
@@ -62,7 +63,11 @@ urlpatterns = [
                                 ),
                             ),
                             re_path("^register/$", register, name="register"),
-                            re_path("^verify-registration/$", verify_registration, name="verify-registration"),
+                            re_path(
+                                "^verify-registration/$",
+                                VerifyRegistrationOnceView.as_view(),
+                                name="verify-registration",
+                            ),
                         ]
                     ),
                 ),
