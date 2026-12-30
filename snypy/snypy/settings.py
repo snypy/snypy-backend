@@ -22,8 +22,16 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
 RUN_MODE = env("RUN_MODE")
 
-if not DEBUG and SECRET_KEY in ("secret", "changeme!", "SECRET_KEY"):
-    raise ImproperlyConfigured("SECRET_KEY is still set to an example value. Generate a random one.")
+# Values from the example files, and the key that was part of this file until October 2021
+KNOWN_SECRET_KEYS = (
+    "secret",
+    "changeme!",
+    "SECRET_KEY",
+    "paouzd*26gjs4r1ut%ki%%cw^kueb8!8zy$hdjc-p_p1b8)!2g",
+)
+
+if not DEBUG and SECRET_KEY in KNOWN_SECRET_KEYS:
+    raise ImproperlyConfigured("SECRET_KEY is set to a publicly known value. Generate a random one.")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
