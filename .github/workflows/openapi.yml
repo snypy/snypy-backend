@@ -6,6 +6,9 @@ on:
 jobs:
   openapi:
     runs-on: ubuntu-latest
+    # Uploads the schema to the release
+    permissions:
+      contents: write
     env:
       DEBUG: True
       RUN_MODE: production
@@ -22,10 +25,10 @@ jobs:
       fail-fast: false
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
       with:
         python-version: "3.12"
 
@@ -39,18 +42,17 @@ jobs:
       working-directory: snypy
 
     - name: Upload to release
-      uses: JasonEtco/upload-to-release@master
-      with:
-        args: ./snypy/schema.yml text/yaml
+      run: gh release upload "$TAG" ./snypy/schema.yml --clobber
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.event.release.tag_name }}
 
     - name: Get release version
       id: get_version
       run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
     - name: Set up Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: '22'
         registry-url: 'https://registry.npmjs.org'
@@ -58,11 +60,11 @@ jobs:
     - name: Verify Docker installation
       run: |
         docker --version
-        docker pull openapitools/openapi-generator-cli
+        docker pull openapitools/openapi-generator-cli:v7.29.0
 
     - name: Generate TypeScript Client
       run: |
-        docker run -u $(id -u):$(id -g) --rm -v "${PWD}:/local" openapitools/openapi-generator-cli generate \
+        docker run -u $(id -u):$(id -g) --rm -v "${PWD}:/local" openapitools/openapi-generator-cli:v7.29.0 generate \
           -i https://github.com/snypy/snypy-backend/releases/download/${{ steps.get_version.outputs.VERSION }}/schema.yml \
           -g typescript-angular \
           -o /local/client \
