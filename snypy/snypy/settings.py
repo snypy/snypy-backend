@@ -160,6 +160,10 @@ REST_REGISTRATION = {
         "html_body": "email/register/body.html",
     },
 }
+# Failed sign-ins to the admin per user name and client address, and how long they count
+ADMIN_LOGIN_ATTEMPTS = env.int("ADMIN_LOGIN_ATTEMPTS", default=10)
+ADMIN_LOGIN_LOCK_SECONDS = env.int("ADMIN_LOGIN_LOCK_SECONDS", default=900)
+
 REGISTRATION_DEFAULT_GROUPS = env.list("REGISTRATION_DEFAULT_GROUPS", default=["User"])
 RESET_PASSWORD_VERIFICATION_URL = env("RESET_PASSWORD_VERIFICATION_URL", default="http://tld/reset/?token={token}")
 
